@@ -44,6 +44,7 @@ try{
     {viewport:{width:375,height:568},grade:6,semester:'lower',mode:'adventure',touch:true},
     {viewport:{width:844,height:390},grade:4,semester:'upper',mode:'practice',touch:true},
     {viewport:{width:320,height:568},grade:2,semester:'lower',mode:'practice',touch:true},
+    {viewport:{width:768,height:1024},grade:5,semester:'lower',mode:'practice',touch:true,forcePractice:true},
   ]){
     const {viewport,grade,semester,mode,touch}=scenario;
     const context=await browser.newContext({viewport,hasTouch:touch,isMobile:touch,deviceScaleFactor:1,reducedMotion:'reduce'});
@@ -55,7 +56,8 @@ try{
     });
     await page.goto(origin);await page.getByTestId('lobby-hub').waitFor();
     const baseline=await saveOf(page);assert.ok(baseline);
-    const fixture={...baseline,grade,semester,playMode:mode};
+    const fixture={...baseline,grade,semester,playMode:scenario.forcePractice?'adventure':mode,
+      parentSettings:{...baseline.parentSettings,forcePracticeMode:Boolean(scenario.forcePractice)}};
     await page.evaluate(s=>localStorage.setItem('zhiguang_108_save_v2_local_hero_01',JSON.stringify(s)),fixture);
     await page.goto(origin+'/?screen=subject_hub&world=english');await page.getByTestId('hub-english-shop').waitFor();
     assert.equal(await page.getByTestId('hub-english-hangar').count(),0);
@@ -63,6 +65,18 @@ try{
     await page.locator('button[data-start="true"]').click();await page.getByRole('button',{name:'開始營業',exact:true}).waitFor();
     await assertFit(page);
     await page.getByRole('button',{name:'開始營業',exact:true}).click();await assertFit(page);
+    if(!touch){
+      const q=await currentQuestion(page);
+      const choice=page.locator(`button[data-tile="${q.payload.correctIndex}"]`);
+      await choice.focus();await page.keyboard.press('Enter');
+      assert.equal(await choice.getAttribute('aria-pressed'),'true');
+      await page.keyboard.press('Escape');
+      await page.getByRole('button',{name:'繼續營業',exact:true}).waitFor();
+      await page.keyboard.press('Shift+Tab');
+      assert.ok(await page.getByRole('button',{name:'返回章節地圖',exact:true}).evaluate(el=>el===document.activeElement),'pause traps keyboard focus');
+      await page.keyboard.press('Escape');
+      assert.equal(await choice.getAttribute('aria-pressed'),'true','keyboard pause preserves selected answer');
+    }
     await page.screenshot({path:`${out}/${engine}-${viewport.width}-order.jpg`,fullPage:true});
     const before=await saveOf(page),initialStats=before.subjectStats.english;
     // Pause preserves the exact order and blocks all background controls.
@@ -79,13 +93,28 @@ try{
     await page.screenshot({path:`${out}/${engine}-${viewport.width}-feedback.jpg`,fullPage:true});
     // Feedback itself can pause/resume. Retry correctness must not become mastery.
     await page.getByRole('button',{name:'暫停營業'}).click();await page.getByRole('button',{name:'繼續營業',exact:true}).click();
-    await page.getByTestId('shop-continue').click();await answer(page);await page.getByTestId('shop-continue').click();
+    await page.getByTestId('shop-continue').click();await answer(page);
+    // Reopening the same business must not turn a disclosed answer into mastery.
+    await page.getByRole('button',{name:'暫停營業'}).click();
+    await page.getByRole('button',{name:'重新營業',exact:true}).click();
+    await page.getByRole('button',{name:'開始營業',exact:true}).click();
+    assert.equal(await page.locator('[data-question-id]').getAttribute('data-question-id'),wrong.id);
+    await answer(page);await page.getByTestId('shop-continue').click();
     assert.equal((await saveOf(page)).subjectStats.english.answered,initialStats.answered+1);
     assert.ok(!(await saveOf(page)).masteredQuestionIds.includes(wrong.id));
+    assert.equal((await saveOf(page)).wrongRecords.find(r=>r.questionId===wrong.id).wrongCount,1);
     for(let order=1;order<5;order++){
       await assertFit(page);
       const orderQuestion=await currentQuestion(page);
-      if(order===1)await page.getByRole('button',{name:'小提示',exact:true}).click();
+      if(order===1){
+        await page.getByRole('button',{name:'小提示',exact:true}).click();
+        await page.getByRole('button',{name:'暫停營業'}).click();
+        await page.getByRole('button',{name:'重新營業',exact:true}).click();
+        await page.getByRole('button',{name:'開始營業',exact:true}).click();
+        await answer(page);await page.getByTestId('shop-continue').click();
+        assert.equal(await page.locator('[data-question-id]').getAttribute('data-question-id'),orderQuestion.id);
+        assert.equal(await page.locator('.shop-hint').count(),0,'restart hides hint text');
+      }
       if(order===3){
         const q=await currentQuestion(page);
         if(q.payload.mode==='spell'){
@@ -125,7 +154,7 @@ try{
     assert.equal(after.subjectStats.english.clears,initialStats.clears+(mode==='adventure'?1:0));
     assert.deepEqual(errors,[]);
     await page.reload();const reloaded=await saveOf(page);assert.equal(reloaded.coins,after.coins);assert.equal(reloaded.subjectStats.english.answered,after.subjectStats.english.answered);
-    reports.push({engine,...scenario,attempts:5,correct:4,wrongRetryCounted:false,practiceNoRewards:mode==='practice',errors,offlineSdkErrors});
+    reports.push({engine,...scenario,attempts:5,correct:4,wrongRetryCounted:false,restartRetainsFirstAnswer:true,restartRetainsHint:true,practiceNoRewards:mode==='practice',errors,offlineSdkErrors});
     await context.close();console.log('PASS',JSON.stringify(scenario));
   }
   await browser.close();browser=null;

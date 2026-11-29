@@ -5,6 +5,7 @@ on:
       - 'src/**'
       - 'public/art/english-little-town.svg'
       - 'scripts/verify-english-shop.mjs'
+      - 'scripts/verify-release-art.mjs'
       - '.github/workflows/verify-english-shop.yml'
   workflow_dispatch:
 permissions:
@@ -34,9 +35,15 @@ jobs:
         env:
           SHOP_BROWSERS: all
           PLAYWRIGHT_MODULE_PATH: ${{ runner.temp }}/shop-check/node_modules/playwright
+      - name: Verify retained artwork, four subjects and inventory
+        run: node scripts/verify-release-art.mjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: ${{ runner.temp }}/shop-check/node_modules/playwright
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: english-shop-evidence
-          path: .verification/english-shop/
+          path: |
+            .verification/english-shop/
+            .verification/release-art/
           retention-days: 7

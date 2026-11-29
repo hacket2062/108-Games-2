@@ -54,6 +54,9 @@ export const EnglishShopEngine:React.FC<EngineCommonProps> = ({grade,semester,pl
   const [voiceStatus,setVoiceStatus]=useState('');
   const submitLock=useRef(false), finished=useRef(false), firstTry=useRef(true);
   const usedHint=useRef(false);
+  // Restarting keeps the same deck, so its exposed answers are not fresh attempts.
+  const firstAnswers=useRef(new Map<string,boolean>());
+  const hintedQuestions=useRef(new Set<string>());
   const resumePhase=useRef<Phase>('order');
   const orderMs=useRef(0), runMs=useRef(0), activeSince=useRef<number|null>(null);
   const dialogRef=useRef<HTMLDivElement>(null), headingRef=useRef<HTMLHeadingElement>(null), feedbackRef=useRef<HTMLDivElement>(null);
@@ -97,7 +100,7 @@ export const EnglishShopEngine:React.FC<EngineCommonProps> = ({grade,semester,pl
     };
     document.addEventListener('keydown',keys);return ()=>document.removeEventListener('keydown',keys);
   },[]);
-  const resetOrder=(q:EnglishQuestion)=>{setSelected([]);setTiles(shuffleArray(shopTiles(q).map((_,i)=>i)));setHint(false);setVoiceStatus('');setRetries(0);firstTry.current=true;usedHint.current=false;submitLock.current=false;orderMs.current=0;};
+  const resetOrder=(q:EnglishQuestion)=>{setSelected([]);setTiles(shuffleArray(shopTiles(q).map((_,i)=>i)));setHint(false);setVoiceStatus('');setRetries(0);firstTry.current=true;usedHint.current=hintedQuestions.current.has(q.id);submitLock.current=false;orderMs.current=0;};
   const submit=()=>{
     if(phaseRef.current!=='order'||submitLock.current||!selected.length||finished.current)return;
     if(isSpell&&selected.length!==rawTiles.length)return;
@@ -105,10 +108,15 @@ export const EnglishShopEngine:React.FC<EngineCommonProps> = ({grade,semester,pl
     const answer=shopSubmission(question,selected),ok=answer===shopAnswer(question);
     transition('feedback');setCorrect(ok);
     if(!review&&firstTry.current){
-      const next=submitShopOrder(progressRef.current,ok,true);progressRef.current=next;setProgress(next);
+      const recorded=firstAnswers.current.get(question.id);
+      const firstCorrect=recorded??ok;
+      const next=submitShopOrder(progressRef.current,firstCorrect,true);progressRef.current=next;setProgress(next);
       // Record the real first submission once; shown answers and retries are not new mastery.
-      onAnswerResult(question,ok,Math.round(orderMs.current),usedHint.current);
-      if(!ok)setWrong(prev=>[...prev,question]);
+      if(recorded===undefined){
+        firstAnswers.current.set(question.id,ok);
+        onAnswerResult(question,ok,Math.round(orderMs.current),usedHint.current);
+      }
+      if(!firstCorrect)setWrong(prev=>[...prev,question]);
     }
     firstTry.current=false;
     if(ok)soundEngine.playClick();
@@ -134,7 +142,7 @@ export const EnglishShopEngine:React.FC<EngineCommonProps> = ({grade,semester,pl
   const speak=()=>{
     if(phaseRef.current!=='order')return;
     if(!('speechSynthesis' in window)){setVoiceStatus('這台裝置暫時無法播放語音，可以閱讀文字完成訂單。');return;}
-    if (isSpell) usedHint.current=true;
+    if (isSpell) {usedHint.current=true;hintedQuestions.current.add(question.id);}
     setVoiceStatus('播放英文中；若沒有聲音，可以閱讀點單文字。');
     soundEngine.speakText(question.payload.speakText,'en-US');
   };
@@ -174,7 +182,7 @@ export const EnglishShopEngine:React.FC<EngineCommonProps> = ({grade,semester,pl
             <div className="shop-ticket-top"><span>{review?'錯題再練 · 不計分':`ORDER ${String(index+1).padStart(2,'0')}`}</span><span>{isSpell?(sentence?'留言組句':'商品拼字'):question.type==='listen'?'聽音・認字':'閱讀・對話'}</span></div>
             <h2 className="shop-order-heading" ref={headingRef} tabIndex={-1}>{isSpell?(sentence?'幫我整理這張留言':'幫我拼出商品名稱'):'歡迎光臨，今天需要什麼？'}</h2>
             <div className="shop-speech"><span className="shop-eyebrow">{customer.name.toUpperCase()} SAYS</span><p data-testid="shop-prompt" lang={question.payload.mode==='listen'?'en':undefined}>{orderText}</p></div>
-            <div className="shop-tools"><button onClick={speak} disabled={blocked} className="shop-secondary"><Volume2 size={18}/> 聽英文</button><button onClick={()=>{usedHint.current=true;setHint(v=>!v);}} disabled={blocked} className="shop-secondary" aria-expanded={hint}><Lightbulb size={18}/> 小提示</button></div>
+            <div className="shop-tools"><button onClick={speak} disabled={blocked} className="shop-secondary"><Volume2 size={18}/> 聽英文</button><button onClick={()=>{usedHint.current=true;hintedQuestions.current.add(question.id);setHint(v=>!v);}} disabled={blocked} className="shop-secondary" aria-expanded={hint}><Lightbulb size={18}/> 小提示</button></div>
             {voiceStatus&&<p className="shop-help" role="status">{voiceStatus}</p>}
             {hint&&<p className="shop-hint">{question.hint}</p>}
             <p className="shop-instruction">{isSpell?`依序點選${sentence?'單字':'字母'}卡，點答案中的卡片可以撤回。`:'點選一張卡片，再按「交給客人」。不倒數，慢慢想。'}{retries>0?' 這次重試不計分。':''}</p>
@@ -194,6 +202,7 @@ export const EnglishShopEngine:React.FC<EngineCommonProps> = ({grade,semester,pl
       <div className="shop-modal-emblem"><Store size={36}/></div><span className="shop-eyebrow">WELCOME TO YOUR LITTLE SHOP</span><h2 id="shop-dialog-title">{phase==='intro'?'小店長，準備開門囉！':'小店休息一下'}</h2>
       <p>{phase==='intro'?'接待五位客人，練習認字、閱讀、組句和拼字。點選答案，再交給客人。答錯會有提示，也能再試一次。':'客人會等你。繼續後，回到剛才的訂單。'}</p>
       <div className="shop-modal-note">不用走位、不用搶快。聽不清楚可以重播，也可以閱讀文字。{playMode==='practice'?' 本次為自由練習，不發獎或推進關卡。':''}</div>
+      {phase==='pause'&&<p className="shop-help">重新營業會從第一位客人開始；同一張訂單保留首次作答與提示紀錄，不重複計分。</p>}
       <button className="shop-primary" onClick={()=>transition(phase==='intro'?'order':resumePhase.current)}>{phase==='intro'?'開始營業':'繼續營業'} <ArrowRight size={18}/></button>
       {phase==='pause'&&<button className="shop-secondary" onClick={()=>{setIndex(0);progressRef.current=newShopProgress();setProgress(progressRef.current);setWrong([]);setReview(null);setPalette(0);resetOrder(deck[0]);runMs.current=0;transition('intro');}}>重新營業</button>}
       <button className="shop-clear" onClick={()=>{finished.current=true;onExit();}}>返回章節地圖</button>
