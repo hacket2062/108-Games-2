@@ -59,13 +59,25 @@ try{
     const baseline=await saveOf(page);assert.ok(baseline);
     const fixture={...baseline,grade,semester,playMode:scenario.forcePractice?'adventure':mode,
       parentSettings:{...baseline.parentSettings,forcePracticeMode:Boolean(scenario.forcePractice)}};
-    await page.evaluate(s=>localStorage.setItem('zhiguang_108_save_v2_local_hero_01',JSON.stringify(s)),fixture);
+    // Stop the running lobby before seeding: its autosave can overwrite an in-page
+    // fixture in WebKit. Seed exactly once before React mounts, retaining reload tests.
+    await page.goto('about:blank');
+    await context.addInitScript(s=>{
+      if(!sessionStorage.getItem('english-shop-fixture-seeded')){
+        localStorage.setItem('zhiguang_108_save_v2_local_hero_01',JSON.stringify(s));
+        sessionStorage.setItem('english-shop-fixture-seeded','1');
+      }
+    },fixture);
     await page.goto(origin+'/?screen=subject_hub&world=english');await page.getByTestId('hub-english-shop').waitFor();
     assert.equal(await page.getByTestId('hub-english-hangar').count(),0);
     await page.locator('button[data-start="true"]').click();await page.getByTestId('stage-select-screen').waitFor();
     await page.locator('button[data-start="true"]').click();await page.getByRole('button',{name:'開始營業',exact:true}).waitFor();
     await assertFit(page);
     await page.getByRole('button',{name:'開始營業',exact:true}).click();await assertFit(page);
+    const firstQuestion=await currentQuestion(page),seeded=await saveOf(page);
+    assert.equal(firstQuestion.grade,grade,'actual first order grade matches fixture');
+    assert.equal(firstQuestion.semester,semester,'actual first order semester matches fixture');
+    assert.equal(seeded.grade,grade);assert.equal(seeded.semester,semester);
     if(!touch){
       const q=await currentQuestion(page);
       const choice=page.locator(`button[data-tile="${q.payload.correctIndex}"]`);
@@ -108,6 +120,7 @@ try{
     for(let order=1;order<5;order++){
       await assertFit(page);
       const orderQuestion=await currentQuestion(page);
+      assert.equal(orderQuestion.grade,grade);assert.equal(orderQuestion.semester,semester);
       if(order===1){
         await page.getByRole('button',{name:'小提示',exact:true}).click();
         await page.getByRole('button',{name:'暫停營業'}).click();
