@@ -11,6 +11,7 @@ import {
 } from '../types/game';
 import { CHINESE_QUESTIONS as BASE_CHINESE } from './questions/chineseQuestions';
 import { ENGLISH_QUESTIONS as BASE_ENGLISH } from './questions/englishQuestions';
+import { ENGLISH_SHOP_QUESTIONS } from './questions/englishShopQuestions';
 import { MATH_QUESTIONS as BASE_MATH } from './questions/mathQuestions';
 import { SCIENCE_QUESTIONS as BASE_SCIENCE } from './questions/scienceQuestions';
 import {
@@ -57,6 +58,7 @@ export const CHINESE_QUESTIONS: ChineseQuestion[] = [
   ...EXPANDED_CHINESE,
 ];
 export const ENGLISH_QUESTIONS: EnglishQuestion[] = [
+  ...ENGLISH_SHOP_QUESTIONS,
   ...BASE_ENGLISH,
   ...BONUS_ENGLISH_QUESTIONS,
   ...EPIC_ENGLISH_QUESTIONS,

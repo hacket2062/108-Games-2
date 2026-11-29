@@ -13,7 +13,7 @@ import { ParentDashboard } from './screens/ParentDashboard';
 import { TrialTowerScreen } from './screens/TrialTowerScreen';
 import { BestiaryScreen } from './screens/BestiaryScreen';
 import { InkRpgEngine } from './engines/InkRpgEngine';
-import { GalaxyShooterEngine } from './engines/GalaxyShooterEngine';
+import { EnglishShopEngine } from './engines/EnglishShopEngine';
 import { MathTowerDefenseEngine } from './engines/MathTowerDefenseEngine';
 import { ScienceCookingEngine } from './engines/ScienceCookingEngine';
 import { PvPArenaEngine } from './engines/PvPArenaEngine';
@@ -155,6 +155,11 @@ const AppShell: React.FC = () => {
         result.stageLabel ??
         `${activeStage.chapterTitle} 第${activeStage.stageNumber}關・${activeStage.title}`,
     };
+    if (result.subject === 'english' && (save.playMode === 'practice' || save.parentSettings.forcePracticeMode)) {
+      setLeveledUpBanner(false);
+      setPendingResult(enriched);
+      return;
+    }
     const { leveledUp, chestDropped } = applyWorldResult(enriched);
     setLeveledUpBanner(leveledUp);
     setPendingResult(chestDropped ? { ...enriched, chestRewardText: chestDropped } : enriched);
@@ -249,7 +254,7 @@ const AppShell: React.FC = () => {
         <InkRpgEngine key={`ch-${activeStage.stageKey}-${runSeed}`} {...commonWorldProps} />
       )}
       {screen === 'world_english' && (
-        <GalaxyShooterEngine key={`en-${activeStage.stageKey}-${runSeed}`} {...commonWorldProps} />
+        <EnglishShopEngine key={`en-${activeStage.stageKey}-${runSeed}`} {...commonWorldProps} />
       )}
       {screen === 'world_math' && (
         <MathTowerDefenseEngine key={`ma-${activeStage.stageKey}-${runSeed}`} {...commonWorldProps} />

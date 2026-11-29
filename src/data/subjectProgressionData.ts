@@ -16,9 +16,9 @@ export const SUBJECT_HUB_ART: Record<SubjectId, { imageUrl: string; title: strin
     subtitle: '以筆為劍・字音成語閱讀修辭四脈並進',
   },
   english: {
-    imageUrl: '/src/assets/images/hub_english_hangar_1795879723945.jpg',
-    title: '王牌航電機庫',
-    subtitle: '模組化戰機改裝・機翼、武器莢艙與航電晶片自由配裝',
+    imageUrl: '/art/english-little-town.svg',
+    title: '英語小鎮便利商店',
+    subtitle: '接待五位客人・點選商品、讀留言與整理句子',
   },
   math: {
     imageUrl: '/src/assets/images/hub_math_hq_1795879723662.jpg',

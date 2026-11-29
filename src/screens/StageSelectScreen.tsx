@@ -53,9 +53,9 @@ const WORLD_THEMES: Record<
     emblem: '墨',
   },
   english: {
-    worldName: '星際機甲戰線',
+    worldName: '英語小鎮便利商店',
     subjectLabel: '英語文',
-    tagline: '霓虹彈幕機甲射擊 · 聽音轟炸單字機與母艦拼字',
+    tagline: '接待五位客人 · 聽音認字、生活對話與留言組句',
     accentText: 'text-cyan-300',
     accentBorder: 'border-cyan-400',
     bgGrad: 'from-slate-950 via-indigo-950/50 to-slate-950',
@@ -219,7 +219,7 @@ export const StageSelectScreen: React.FC<StageSelectScreenProps> = ({
                     {ch.unitSummary}
                   </div>
                   <div className="text-[11px] font-bold text-rose-300 mt-1">
-                    章節大魔王：{ch.bossName}
+                    {subject === 'english' ? '章節特別來客：' : '章節大魔王：'}{ch.bossName}
                   </div>
                 </button>
               );
@@ -304,7 +304,7 @@ export const StageSelectScreen: React.FC<StageSelectScreenProps> = ({
                                   : 'text-slate-400'
                           }`}
                         >
-                          {getStageTierLabel(stage.tier)}
+                          {subject === 'english' ? '五單營業' : getStageTierLabel(stage.tier)}
                         </div>
                       </div>
 
@@ -328,7 +328,7 @@ export const StageSelectScreen: React.FC<StageSelectScreenProps> = ({
 
               {/* Legend Strip */}
               <div className="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-                <span>1–3關 基礎探索 · 4–6關 進階試煉 · 7關 雙精英守衛 · 8–9關 雙倍亂鬥 · 10關 二階大魔王</span>
+                <span>{subject === 'english' ? '每關接待五位客人 · 首次答對 5 題三星、3–4 題二星、0–2 題一星 · 沒有倒數' : '1–3關 基礎探索 · 4–6關 進階試煉 · 7關 雙精英守衛 · 8–9關 雙倍亂鬥 · 10關 二階大魔王'}</span>
                 <span className="text-emerald-300 font-bold">單場防重複出題引擎已啟用</span>
               </div>
             </div>
@@ -347,7 +347,7 @@ export const StageSelectScreen: React.FC<StageSelectScreenProps> = ({
                 <div>
                   <div className="text-xs font-black text-amber-300 font-mono-num">
                     {activeChapter.title} · 第 {selectedStage.stageNumber} 關（
-                    {getStageTierLabel(selectedStage.tier)}）
+                    {subject === 'english' ? '五單營業' : getStageTierLabel(selectedStage.tier)}）
                   </div>
                   <h2 className="text-2xl font-black text-white mt-0.5">{selectedStage.title}</h2>
                 </div>
@@ -370,7 +370,7 @@ export const StageSelectScreen: React.FC<StageSelectScreenProps> = ({
               </p>
 
               {/* Enemy / Boss Intel */}
-              <div className="rounded-2xl bg-slate-950 border border-slate-800 p-3.5 space-y-2">
+              {subject === 'english' ? <div className="rounded-2xl bg-emerald-950/50 border border-emerald-800 p-4 text-sm text-emerald-100 leading-relaxed">五張訂單，點選後確認。完成營業解鎖下一關；看提示與重試可幫助練習。單次營業可解鎖盆栽、彩旗與店面配色。</div> : <div className="rounded-2xl bg-slate-950 border border-slate-800 p-3.5 space-y-2">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-slate-400 font-bold flex items-center gap-1.5">
                     <Flame className="w-4 h-4 text-rose-400" /> 關卡首領／敵陣
@@ -405,6 +405,7 @@ export const StageSelectScreen: React.FC<StageSelectScreenProps> = ({
                 </div>
               </div>
 
+              }
               {/* Focus Knowledge Tags */}
               <div>
                 <div className="text-xs font-black text-slate-400 mb-1.5">本關 108 課綱出題重點</div>
@@ -426,7 +427,7 @@ export const StageSelectScreen: React.FC<StageSelectScreenProps> = ({
                   <Gift className="w-8 h-8 text-amber-300 shrink-0" />
                   <div>
                     <div className="text-xs font-black text-amber-300 flex items-center gap-1.5">
-                      三星通關大魔王寶箱
+                      {subject === 'english' ? '三星營業章節寶箱' : '三星通關大魔王寶箱'}
                       {selectedRec?.chestClaimed && (
                         <span className="text-emerald-300">（已領取）</span>
                       )}
@@ -459,10 +460,10 @@ export const StageSelectScreen: React.FC<StageSelectScreenProps> = ({
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
           <div className="hidden sm:block min-w-0">
             <div className="text-xs font-black text-amber-300 truncate">
-              {activeChapter.title} · 第 {selectedStage.stageNumber} 關（{getStageTierLabel(selectedStage.tier)}）
+              {activeChapter.title} · 第 {selectedStage.stageNumber} 關（{subject === 'english' ? '五單營業' : getStageTierLabel(selectedStage.tier)}）
             </div>
             <div className="text-[11px] text-slate-300 truncate">
-              敵陣：{selectedStage.enemyName}｜{save.playerCount ?? 1}P 出擊
+              {subject === 'english' ? '每關五位客人 · 不倒數，慢慢想' : `敵陣：${selectedStage.enemyName}｜${save.playerCount ?? 1}P 出擊`}
             </div>
           </div>
           <button
