@@ -5,7 +5,7 @@ import { useGameState } from '../core/GameStateContext';
 import { soundEngine } from '../audio/soundEngine';
 import { isScienceUnlockedForGrade, SUBJECT_HUB_ART } from '../data/subjectProgressionData';
 import { MandarinDojoHub } from './hubs/MandarinDojoHub';
-import { EnglishHangarHub } from './hubs/EnglishHangarHub';
+import { EnglishShopHub } from './hubs/EnglishShopHub';
 import { MathCommandHub } from './hubs/MathCommandHub';
 import { ScienceKitchenHub } from './hubs/ScienceKitchenHub';
 
@@ -18,7 +18,7 @@ interface SubjectHubScreenProps {
 
 const SUBJECT_TABS: Array<{ id: SubjectId; label: string; hubName: string; activeCls: string }> = [
   { id: 'chinese', label: '國語', hubName: '文心道場', activeCls: 'bg-amber-400 text-slate-950' },
-  { id: 'english', label: '英語', hubName: '王牌機庫', activeCls: 'bg-cyan-400 text-slate-950' },
+  { id: 'english', label: '英語', hubName: '小鎮商店', activeCls: 'bg-emerald-300 text-slate-950' },
   { id: 'math', label: '數學', hubName: '防線指揮部', activeCls: 'bg-sky-400 text-slate-950' },
   { id: 'science', label: '自然', hubName: '實驗廚房', activeCls: 'bg-emerald-400 text-slate-950' },
 ];
@@ -134,7 +134,7 @@ export const SubjectHubScreen: React.FC<SubjectHubScreenProps> = ({
           )}
 
           {subject === 'chinese' && <MandarinDojoHub />}
-          {subject === 'english' && <EnglishHangarHub />}
+          {subject === 'english' && <EnglishShopHub />}
           {subject === 'math' && <MathCommandHub />}
           {subject === 'science' && (
             <ScienceKitchenHub onSwitchToOtherSubject={() => onChangeSubject('chinese')} />

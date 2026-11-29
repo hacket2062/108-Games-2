@@ -93,10 +93,10 @@ const PLANET_PORTALS: PlanetPortalConfig[] = [
   {
     id: 'english',
     screen: 'world_english',
-    worldTitle: '星際機甲戰線',
+    worldTitle: '英語小鎮便利商店',
     subjectLabel: '英語文',
-    genreTag: '手動鎖定射擊＋母艦拼字',
-    shortTag: '機甲彈幕',
+    genreTag: '接待客人＋點選商品與組句',
+    shortTag: '小店經營',
     accentBorder: 'border-cyan-400/90 hover:border-cyan-200',
     glowBg: 'from-cyan-950/65 via-slate-900/92 to-slate-950/95',
     planetGrad: 'from-cyan-400 via-indigo-500 to-fuchsia-600',
@@ -266,11 +266,9 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
       };
     }
     if (subject === 'english') {
-      const jet =
-        ENGLISH_JETS.find((j) => j.id === subjectProfiles.english.activeJetId) ?? ENGLISH_JETS[0];
       return {
         hubTitle: SUBJECT_HUB_ART.english.title,
-        statusLine: `${jet.name} · 核心 ${subjectProfiles.english.hangarCores}`,
+        statusLine: `今日五張訂單 · 英語通關 ${save.subjectStats.english.clears} 次`,
         locked: false,
       };
     }

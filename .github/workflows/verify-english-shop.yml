@@ -1,0 +1,49 @@
+name: Verify English convenience store
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'public/art/english-little-town.svg'
+      - 'scripts/verify-english-shop.mjs'
+      - 'scripts/verify-release-art.mjs'
+      - '.github/workflows/verify-english-shop.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install dependencies and browser tools
+        run: |
+          npm ci --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/shop-check" --no-package-lock --no-audit --no-fund playwright
+          node "$RUNNER_TEMP/shop-check/node_modules/playwright/cli.js" install --with-deps chromium webkit
+      - name: Check types and learning logic
+        run: |
+          npm run typecheck
+          npm test
+      - name: Build
+        run: npm run build
+      - name: Complete five orders on desktop and touch viewports
+        run: node scripts/verify-english-shop.mjs
+        env:
+          SHOP_BROWSERS: all
+          PLAYWRIGHT_MODULE_PATH: ${{ runner.temp }}/shop-check/node_modules/playwright
+      - name: Verify retained artwork, four subjects and inventory
+        run: node scripts/verify-release-art.mjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: ${{ runner.temp }}/shop-check/node_modules/playwright
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: english-shop-evidence
+          path: |
+            .verification/english-shop/
+            .verification/release-art/
+          retention-days: 7

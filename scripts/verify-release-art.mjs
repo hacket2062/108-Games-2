@@ -21,7 +21,7 @@ for(const file of files){
  assert.equal(hash(actual),hash(expected),file+' must match the reviewed new artwork');
  assetEvidence.push({file,bytes:actual.length,sha256:hash(actual)});
 }
-const browser=await chromium.launch({headless:true});
+const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined});
 const reports=[];
 try{
  for(const viewport of [{width:1894,height:823},{width:1440,height:1000},{width:390,height:844},{width:844,height:390}]){
@@ -73,6 +73,15 @@ try{
   const worlds=[];
   for(const [world,atlas] of [['chinese','hero-motion'],['english','world-avatars'],['math','allies-towers-enemies'],['science','chef-motion']]){
    await page.goto(origin+'/?autostart=1&world='+world,{waitUntil:'domcontentloaded'});
+   if(world==='english'){
+    await page.getByTestId('english-shop').waitFor();
+    await page.getByRole('button',{name:'開始營業',exact:true}).click();
+    assert.equal(await page.getByTestId('shop-choice').count(),4);
+    assert.equal(await page.locator('[data-testid="english-shop"] canvas').count(),0);
+    worlds.push({world,convenienceStore:true});
+    await page.screenshot({path:out+'/'+world+'-'+viewport.width+'.png'});
+    continue;
+   }
    if(world==='math'){
     const tower=page.getByRole('button',{name:/海狸/}).first();
     if(await tower.count())await tower.click();

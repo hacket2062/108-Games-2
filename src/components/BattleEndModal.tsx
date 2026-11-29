@@ -13,7 +13,7 @@ interface BattleEndModalProps {
 
 const SUBJECT_NAMES: Record<WorldRunResult['subject'], string> = {
   chinese: '國語文・墨靈幻境',
-  english: '英語文・星際機甲戰線',
+  english: '英語文・英語小鎮便利商店',
   math: '數學・數境建築王國',
   science: '自然科學・元素料理大亂鬥',
 };
