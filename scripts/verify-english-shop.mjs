@@ -15,6 +15,10 @@ let browser;
 const reports=[];
 const currentQuestion=async page=>questions.get(await page.locator('[data-question-id]').getAttribute('data-question-id'));
 const saveOf=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('zhiguang_108_save_v2_local_hero_01')));
+const waitAttempts=(page,count)=>page.waitForFunction(expected=>{
+  const s=JSON.parse(localStorage.getItem('zhiguang_108_save_v2_local_hero_01'));
+  return s?.subjectStats?.english?.answered===expected;
+},count,{timeout:5000});
 const answer=async(page,wrong=false)=>{
   const q=await currentQuestion(page);assert.ok(q);
   const press=async locator=>(await page.evaluate(()=>navigator.maxTouchPoints>0))?locator.tap():locator.click();
@@ -69,6 +73,7 @@ try{
     assert.equal(await page.locator('[data-question-id]').getAttribute('data-question-id'),id);
     // First wrong answer creates exactly one real learning attempt and notebook entry.
     const wrong=await answer(page,true);
+    await waitAttempts(page,initialStats.answered+1);
     const afterWrong=await saveOf(page);assert.equal(afterWrong.subjectStats.english.answered,initialStats.answered+1);
     assert.ok(afterWrong.wrongRecords.some(r=>r.questionId===wrong.id));
     await page.screenshot({path:`${out}/${engine}-${viewport.width}-feedback.jpg`,fullPage:true});
@@ -90,6 +95,7 @@ try{
         }
       }
       await answer(page);await page.getByTestId('shop-continue').click();
+      await waitAttempts(page,initialStats.answered+order+1);
       if(order===1){
         const state=await saveOf(page);
         assert.ok(!state.masteredQuestionIds.includes(orderQuestion.id),'hinted answer is not unassisted mastery');
