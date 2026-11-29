@@ -1,0 +1,46 @@
+name: Verify published English store
+on:
+  push:
+    branches: [codex/verify-english-production-20261129]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install dependencies and isolated browsers
+        run: |
+          npm ci --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/live-check" --no-package-lock --no-audit --no-fund playwright
+          node "$RUNNER_TEMP/live-check/node_modules/playwright/cli.js" install --with-deps chromium webkit
+      - name: Check release types and logic
+        run: |
+          npm run typecheck
+          npm test
+      - name: Build the release source
+        run: npm run build
+      - name: Complete orders against the actual production site
+        run: node scripts/verify-english-shop.mjs
+        env:
+          RELEASE_TARGET_URL: https://108-games-2.hacket2062.workers.dev
+          SHOP_BROWSERS: all
+          PLAYWRIGHT_MODULE_PATH: ${{ runner.temp }}/live-check/node_modules/playwright
+      - name: Verify retained artwork and four subjects on production
+        run: node scripts/verify-release-art.mjs
+        env:
+          RELEASE_TARGET_URL: https://108-games-2.hacket2062.workers.dev
+          PLAYWRIGHT_MODULE_PATH: ${{ runner.temp }}/live-check/node_modules/playwright
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: production-english-store-evidence
+          path: |
+            .verification/english-shop/
+            .verification/release-art/
+          retention-days: 7

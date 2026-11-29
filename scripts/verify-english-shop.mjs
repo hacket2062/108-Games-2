@@ -9,8 +9,9 @@ const {chromium,webkit}=require(process.env.PLAYWRIGHT_MODULE_PATH||'playwright'
 await build({build:{ssr:'src/data/questionBank.ts',outDir:'.verification/shop-bank'},logLevel:'error'});
 const {ENGLISH_QUESTIONS}=await import(pathToFileURL(resolve('.verification/shop-bank/questionBank.js')).href);
 const questions=new Map(ENGLISH_QUESTIONS.map(q=>[q.id,q]));
-const server=await preview({preview:{host:'127.0.0.1',port:3024,strictPort:true},logLevel:'error'});
-const origin='http://127.0.0.1:3024',out='.verification/english-shop';await mkdir(out,{recursive:true});
+const external=process.env.RELEASE_TARGET_URL;
+const server=external?null:await preview({preview:{host:'127.0.0.1',port:3024,strictPort:true},logLevel:'error'});
+const origin=external||'http://127.0.0.1:3024',out='.verification/english-shop';await mkdir(out,{recursive:true});
 let browser;
 const reports=[];
 const currentQuestion=async page=>questions.get(await page.locator('[data-question-id]').getAttribute('data-question-id'));
@@ -176,4 +177,4 @@ try{
   await browser.close();browser=null;
   }
   await writeFile(`${out}/report.json`,JSON.stringify(reports,null,2));
-}finally{await browser?.close();await server.httpServer.close();}
+}finally{await browser?.close();if(server)await server.httpServer.close();}
