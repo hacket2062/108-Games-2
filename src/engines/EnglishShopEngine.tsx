@@ -63,7 +63,8 @@ export const EnglishShopEngine:React.FC<EngineCommonProps> = ({grade,semester,pl
   const question=review?review[reviewIndex]:deck[index];
   const rawTiles=shopTiles(question), isSpell=question.payload.mode==='spell';
   const sentence=question.payload.mode==='spell'&&question.payload.word.includes(' ');
-  const customer=CUSTOMERS[index%CUSTOMERS.length];
+  const customerIndex=review?Math.max(0,deck.findIndex(q=>q.id===question.id)):index;
+  const customer=CUSTOMERS[customerIndex%CUSTOMERS.length];
   const transition=(next:Phase)=>{
     const now=performance.now();
     if(activeSince.current!==null){const delta=now-activeSince.current;orderMs.current+=delta;runMs.current+=delta;activeSince.current=null;}
@@ -148,7 +149,7 @@ export const EnglishShopEngine:React.FC<EngineCommonProps> = ({grade,semester,pl
   };
   const blocked=phase!=='order';
   const answerReady=selected.length>0&&(!isSpell||selected.length===rawTiles.length);
-  const orderText=question.payload.mode==='listen'?question.payload.speakText:question.payload.mode==='fill'?question.prompt.replace(/擊落|轟炸/g,'選出'):question.payload.zhMeaning;
+  const orderText=question.payload.mode==='listen'?question.payload.speakText:question.payload.mode==='fill'?question.prompt.replace(/擊落|轟炸|射擊|摧毀/g,'選出').replace(/敵機/g,'選項'):question.payload.zhMeaning;
   return <section className={`english-shop shop-palette-${palette}`} data-testid="english-shop">
     <div className="shop-shell" inert={phase==='intro'||phase==='pause'||phase==='done'}>
       <header className="shop-header">
@@ -163,7 +164,7 @@ export const EnglishShopEngine:React.FC<EngineCommonProps> = ({grade,semester,pl
           <div className="shop-scene" aria-label={`便利商店裡的顧客${customer.name}`} role="img">
             <div className="shop-awning"/><div className="shop-window"><span>☀</span><i/><i/></div>
             <div className="shop-shelves" aria-hidden="true"><div>🥛 🧃 🍞</div><div>📓 🧼 🧴</div><div>🍎 🍌 🍪</div></div>
-            <Customer index={index}/><div className="shop-counter"><span>Have a lovely day!</span><span>🛍️</span></div>
+            <Customer index={customerIndex}/><div className="shop-counter"><span>Have a lovely day!</span><span>🛍️</span></div>
             {progress.served>=2&&<div className="shop-plant" aria-hidden="true">🪴</div>}
             {progress.served>=4&&<div className="shop-bunting" aria-hidden="true">✦ ✧ ✦</div>}
           </div>
@@ -180,7 +181,7 @@ export const EnglishShopEngine:React.FC<EngineCommonProps> = ({grade,semester,pl
             <button className="shop-primary" onClick={finish} disabled={phase==='done'}>結束營業，查看成果 <ArrowRight size={18}/></button>
           </div>:<>
             <div className="shop-ticket-top"><span>{review?'錯題再練 · 不計分':`ORDER ${String(index+1).padStart(2,'0')}`}</span><span>{isSpell?(sentence?'留言組句':'商品拼字'):question.type==='listen'?'聽音・認字':'閱讀・對話'}</span></div>
-            <h2 className="shop-order-heading" ref={headingRef} tabIndex={-1}>{isSpell?(sentence?'幫我整理這張留言':'幫我拼出商品名稱'):'歡迎光臨，今天需要什麼？'}</h2>
+            <h2 className="shop-order-heading" ref={headingRef} tabIndex={-1}>{isSpell?(sentence?'幫我整理這張留言':'幫客人拼出這個單字'):'歡迎光臨，今天需要什麼？'}</h2>
             <div className="shop-speech"><span className="shop-eyebrow">{customer.name.toUpperCase()} SAYS</span><p data-testid="shop-prompt" lang={question.payload.mode==='listen'?'en':undefined}>{orderText}</p></div>
             <div className="shop-tools"><button onClick={speak} disabled={blocked} className="shop-secondary"><Volume2 size={18}/> 聽英文</button><button onClick={()=>{usedHint.current=true;hintedQuestions.current.add(question.id);setHint(v=>!v);}} disabled={blocked} className="shop-secondary" aria-expanded={hint}><Lightbulb size={18}/> 小提示</button></div>
             {voiceStatus&&<p className="shop-help" role="status">{voiceStatus}</p>}

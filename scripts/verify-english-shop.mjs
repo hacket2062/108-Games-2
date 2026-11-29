@@ -26,6 +26,7 @@ const answer=async(page,wrong=false)=>{
     const tiles=q.payload.word.includes(' ')?q.payload.word.split(/\s+/):q.payload.word.split('');
     for(const i of tiles.map((_,i)=>i))await press(page.locator(`button[data-tile="${i}"]`));
   }else await press(page.locator(`button[data-tile="${wrong?(q.payload.correctIndex+1)%q.payload.choices.length:q.payload.correctIndex}"]`));
+  await assertFit(page); // Include assembled single-letter withdrawal buttons.
   await press(page.getByTestId('shop-submit'));
   await page.getByTestId('shop-feedback').waitFor();
   return q;
@@ -81,6 +82,7 @@ try{
     const before=await saveOf(page),initialStats=before.subjectStats.english;
     // Pause preserves the exact order and blocks all background controls.
     const id=await page.locator('[data-question-id]').getAttribute('data-question-id');
+    const firstCustomer=await page.locator('.shop-customer-label strong').innerText();
     await page.getByRole('button',{name:'暫停營業'}).click();
     assert.ok(await page.locator('.shop-shell').evaluate(el=>el.inert));
     await page.getByRole('button',{name:'繼續營業',exact:true}).click();
@@ -137,6 +139,7 @@ try{
     assert.equal(beforeReward.subjectStats.english.correct,initialStats.correct+4);
     assert.equal(beforeReward.coins,before.coins,'reward must wait for settlement');
     await page.getByRole('button',{name:'重練本次錯題（不計分）',exact:true}).click();
+    assert.equal(await page.locator('.shop-customer-label strong').innerText(),firstCustomer,'review restores the original customer');
     await answer(page);await page.getByTestId('shop-continue').click();
     assert.equal((await saveOf(page)).subjectStats.english.answered,initialStats.answered+5);
     await page.screenshot({path:`${out}/${engine}-${viewport.width}-summary.jpg`,fullPage:true});
